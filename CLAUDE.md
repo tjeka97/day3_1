@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트
 
-한 페이지짜리 할 일 관리 앱입니다. 요구사항은 `PRD.md`(기능 F1~F8, 데이터 구조, 완료 기준)에, 만드는 순서는 `STEPS.md`(뼈대 → 기능 → 디자인 → 점검)에 있습니다. 코드를 쓰기 전에 두 문서를 먼저 읽고, `STEPS.md`의 한 단계가 끝나면 해당 체크박스를 표시합니다.
+한 페이지짜리 할 일 관리 앱입니다. 요구사항은 `PRD.md`(기능 F1~F9, 데이터 구조, 완료 기준)에, 만드는 순서는 `STEPS.md`(뼈대 → 기능 → 디자인 → 점검)에 있습니다. 코드를 쓰기 전에 두 문서를 먼저 읽고, `STEPS.md`의 한 단계가 끝나면 해당 체크박스를 표시합니다.
 
 진행 상황은 `STEPS.md`의 체크박스를 봅니다.
 
@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 모든 코드는 **`index.html` 파일 하나**에 넣습니다. `<style>`과 `<script>`도 파일 안에 두고, 외부 라이브러리·CDN·빌드 도구·패키지 매니저는 쓰지 않습니다. 인터넷 없이 파일을 바로 열어도 동작해야 합니다.
 - 저장은 **`localStorage`만** 씁니다 (서버 없음). 키:
-  - `todos`: `{ id, text, category, done, createdAt }` 배열. `category`는 `"work" | "personal" | "study"`
+  - `todos`: `{ id, text, category, priority, done, createdAt }` 배열. `category`는 `"work" | "personal" | "study"`, `priority`는 `"high" | "medium" | "low"` (없으면 `"medium"`)
   - `todoFilter`: `"all" | "work" | "personal" | "study"`
   - 데이터가 없거나 깨져 있으면 빈 목록으로 시작합니다.
 - 카테고리는 업무/개인/공부(work/personal/study) 3개로 고정이며, 사용자가 추가할 수 없습니다.

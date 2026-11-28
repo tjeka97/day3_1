@@ -25,6 +25,13 @@
       --study: #7c3aed;
       --study-soft: #f0eafd;
 
+      /* 중요도 색 (글자 / 배경), 모두 4.5:1 이상 */
+      --high: #b91c1c;
+      --high-soft: #fde8e8;
+      --medium: #374151;
+      --medium-soft: #eef0f3;
+      --low: #6b7280;
+
       --radius-lg: 18px;
       --radius: 12px;
       --radius-sm: 8px;
@@ -140,7 +147,8 @@
     }
 
     #todo-input,
-    #todo-category {
+    #todo-category,
+    #todo-priority {
       height: 44px;
       padding: 0 12px;
       background: var(--surface);
@@ -149,8 +157,8 @@
     }
     #todo-input { flex: 1 1 200px; min-width: 0; }
     #todo-input::placeholder { color: var(--text-muted); }
-    #todo-category { flex: 0 0 auto; cursor: pointer; }
-    #todo-input:focus, #todo-category:focus { border-color: var(--work); outline: none; box-shadow: 0 0 0 3px var(--work-soft); }
+    #todo-category, #todo-priority { flex: 0 0 auto; cursor: pointer; }
+    #todo-input:focus, #todo-category:focus, #todo-priority:focus { border-color: var(--work); outline: none; box-shadow: 0 0 0 3px var(--work-soft); }
 
     #todo-form button {
       flex: 0 0 auto;
@@ -235,6 +243,30 @@
       font-weight: 600;
     }
 
+    .todo-item .todo-priority {
+      min-height: 26px;
+      min-width: 44px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .todo-item .todo-priority[data-priority="high"] {
+      background: var(--high-soft);
+      color: var(--high);
+    }
+    .todo-item .todo-priority[data-priority="medium"] {
+      background: var(--medium-soft);
+      color: var(--medium);
+    }
+    .todo-item .todo-priority[data-priority="low"] {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--low);
+    }
+    .todo-item .todo-priority:hover { filter: brightness(0.95); }
+    .todo-item .todo-priority[data-priority="low"]:hover { background: var(--surface-muted); color: var(--low); }
+
     .todo-text {
       flex: 1 1 auto;
       min-width: 0;
@@ -300,7 +332,7 @@
       }
       h1 { font-size: 21px; margin-bottom: 16px; }
       #todo-input { flex-basis: 100%; }
-      #todo-category { flex: 1 1 auto; }
+      #todo-category, #todo-priority { flex: 1 1 0; min-width: 0; }
       .todo-item { gap: 8px; padding-left: 10px; }
       .todo-badge { display: none; } /* 왼쪽 색 띠로 카테고리를 구분한다 */
       .todo-item button { padding: 0 8px; }
@@ -334,6 +366,11 @@
         <option value="personal">개인</option>
         <option value="study">공부</option>
       </select>
+      <select id="todo-priority" aria-label="중요도">
+        <option value="high">중요도 높음</option>
+        <option value="medium" selected>중요도 보통</option>
+        <option value="low">중요도 낮음</option>
+      </select>
       <button type="submit">추가</button>
     </form>
 
@@ -360,6 +397,14 @@
       study: '공부',
     };
     const FILTERS = ['all', ...Object.keys(CATEGORIES)];
+    // 정렬 순서도 이 순서를 따른다 (높음 → 보통 → 낮음)
+    const PRIORITIES = {
+      high: '높음',
+      medium: '보통',
+      low: '낮음',
+    };
+    const PRIORITY_ORDER = Object.keys(PRIORITIES);
+    const DEFAULT_PRIORITY = 'medium';
 
     // ===== 상태 (기준 데이터) =====
     let todos = [];
@@ -370,6 +415,7 @@
     const $form = document.getElementById('todo-form');
     const $input = document.getElementById('todo-input');
     const $category = document.getElementById('todo-category');
+    const $priority = document.getElementById('todo-priority');
     const $filters = document.getElementById('filters');
     const $list = document.getElementById('todo-list');
     const $empty = document.getElementById('empty-message');
@@ -392,13 +438,22 @@
         && typeof t.id === 'string'
         && typeof t.text === 'string'
         && t.category in CATEGORIES
+        && t.priority in PRIORITIES
         && typeof t.done === 'boolean';
+    }
+
+    // 중요도가 없던 예전 데이터는 보통으로 채운다
+    function withPriority(t) {
+      if (t && typeof t === 'object' && !(t.priority in PRIORITIES)) {
+        return { ...t, priority: DEFAULT_PRIORITY };
+      }
+      return t;
     }
 
     function load() {
       try {
         const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        todos = Array.isArray(parsed) ? parsed.filter(isValidTodo) : [];
+        todos = Array.isArray(parsed) ? parsed.map(withPriority).filter(isValidTodo) : [];
       } catch (e) {
         todos = []; // 데이터가 깨져 있으면 빈 목록으로 시작
       }
@@ -416,7 +471,7 @@
       render();
     }
 
-    function addTodo(text, category) {
+    function addTodo(text, category, priority = DEFAULT_PRIORITY) {
       const trimmed = text.trim();
       if (!trimmed) return false;
       const now = Date.now();
@@ -424,6 +479,7 @@
         id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
         text: trimmed,
         category,
+        priority: priority in PRIORITIES ? priority : DEFAULT_PRIORITY,
         done: false,
         createdAt: now,
       });
@@ -441,6 +497,15 @@
       const todo = todos.find(t => t.id === id);
       if (!todo) return;
       todo.done = done;
+      update();
+    }
+
+    // 높음 → 보통 → 낮음 → 높음
+    function cyclePriority(id) {
+      const todo = todos.find(t => t.id === id);
+      if (!todo) return;
+      const next = (PRIORITY_ORDER.indexOf(todo.priority) + 1) % PRIORITY_ORDER.length;
+      todo.priority = PRIORITY_ORDER[next];
       update();
     }
 
@@ -485,6 +550,14 @@
       checkbox.checked = todo.done;
       checkbox.setAttribute('aria-label', '완료');
 
+      const priority = document.createElement('button');
+      priority.type = 'button';
+      priority.className = 'todo-priority';
+      priority.dataset.priority = todo.priority;
+      priority.textContent = PRIORITIES[todo.priority];
+      priority.title = '눌러서 중요도 바꾸기';
+      priority.setAttribute('aria-label', `중요도 ${PRIORITIES[todo.priority]}, 눌러서 바꾸기`);
+
       const badge = document.createElement('span');
       badge.className = 'todo-badge';
       badge.textContent = CATEGORIES[todo.category];
@@ -514,7 +587,7 @@
       deleteBtn.className = 'todo-delete';
       deleteBtn.textContent = '삭제';
 
-      li.append(checkbox, badge, body, editBtn, deleteBtn);
+      li.append(checkbox, priority, badge, body, editBtn, deleteBtn);
       return li;
     }
 
@@ -533,9 +606,10 @@
     }
 
     function render() {
-      const visible = filter === 'all'
-        ? todos
-        : todos.filter(t => t.category === filter);
+      // 중요도 순, 같은 중요도는 추가한 순서 (sort는 안정 정렬)
+      const visible = (filter === 'all' ? todos : todos.filter(t => t.category === filter))
+        .slice()
+        .sort((a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority));
 
       $list.replaceChildren(...visible.map(createTodoItem));
       $empty.hidden = visible.length > 0;
@@ -556,7 +630,7 @@
     // ===== 이벤트 =====
     $form.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (addTodo($input.value, $category.value)) $input.value = '';
+      if (addTodo($input.value, $category.value, $priority.value)) $input.value = '';
       $input.focus();
     });
 
@@ -593,6 +667,9 @@
       } else if (e.target.matches('.todo-edit-btn')) {
         commitCurrentEdit();
         startEdit(id);
+      } else if (e.target.matches('.todo-priority')) {
+        commitCurrentEdit();
+        cyclePriority(id);
       }
     });
 
