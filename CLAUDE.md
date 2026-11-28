@@ -47,4 +47,4 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 저장소
 
-Git 원격 `origin` → `https://github.com/tjeka97/day3_1.git`, 브랜치 `master`. 커밋 메시지는 한국어로 씁니다. 사용자에게는 한국어로 답변합니다.
+Git 원격 `origin` → `https://github.com/tjeka97/day3_1.git`, 브랜치 `main`. 커밋 메시지는 한국어로 씁니다. 사용자에게는 한국어로 답변합니다.
