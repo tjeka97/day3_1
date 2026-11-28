@@ -1,25 +1,55 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-accent="green">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>할 일 관리</title>
+  <script>
+    // 화면이 그려지기 전에 저장된 모드·테마 색을 적용해 깜빡임을 막는다 (본문 applyTheme()와 같은 규칙)
+    (function () {
+      var t = {};
+      try { t = JSON.parse(localStorage.getItem('todoTheme')) || {}; } catch (e) { t = {}; }
+      var root = document.documentElement;
+      if (t.mode === 'light' || t.mode === 'dark') root.dataset.theme = t.mode;
+      if (['green', 'light-blue', 'indigo', 'pink'].indexOf(t.accent) !== -1) root.dataset.accent = t.accent;
+    })();
+  </script>
   <style>
     /*
      * 디자인 기준: banksalad.md 의 "서비스 화면" (원시+시맨틱 토큰 층).
-     * 흰 바탕 + 쿨 그레이 글자, 유채색 액션은 초록 하나, 깊이는 그림자 대신 면 단계와 1px 선.
+     * 흰 바탕 + 쿨 그레이 글자, 유채색 액션은 테마 색 하나, 깊이는 그림자 대신 면 단계와 1px 선.
      * 홈 마케팅 셸(옛 --color-* · 히어로 파스텔·그라디언트)은 섞지 않는다. 로고·문구·화면 흐름은 가져오지 않는다.
-     * 대비 보정(문서 Known Gaps): 주 버튼은 green-normal(3.04:1) 대신 green-strong 채움(5.67:1),
-     * 보조 글자는 text-alternative(2.48:1) 대신 text-neutral(5.63:1).
+     * 다크 값은 문서의 :root[class~=dark] 짝(시맨틱 다크 슬롯: weak→30, normal→60, strong→70)을 따른다.
+     * 대비 보정(문서 Known Gaps): 라이트 주 버튼은 normal(50) 대신 strong(40) 채움 + 흰 글자,
+     * 다크 주 버튼은 70 채움 + 진한 글자, 보조 글자는 text-alternative 대신 text-neutral.
+     *
+     * 모드: <html data-theme="light|dark"> 가 있으면 그 모드, 없으면 시스템 설정(prefers-color-scheme).
+     * 테마 색: <html data-accent="..."> 가 원시 단(--a30~--a90)을 정하고, 모드 블록이 역할 변수로 옮긴다.
      */
 
-    /* ===== 디자인 토큰 (문서의 라이트 시맨틱 → 원시 hex) ===== */
+    /* ===== 테마 색: 원시 단 (계열마다 30/40/50/60/70/90) ===== */
+    :root, [data-accent="green"] {
+      --a30: #02442b; --a40: #04764c; --a50: #06a96c; --a60: #1fb27b; --a70: #51c398; --a90: #cdeee2;
+    }
+    [data-accent="light-blue"] {
+      --a30: #043757; --a40: #066098; --a50: #0989d9; --a60: #2295dd; --a70: #53ace4; --a90: #cee7f7;
+    }
+    [data-accent="indigo"] {
+      --a30: #252f6b; --a40: #334296; --a50: #495ed6; --a60: #5b6eda; --a70: #929ee6; --a90: #dbdff7;
+    }
+    [data-accent="pink"] {
+      --a30: #702941; --a40: #9d395a; --a50: #e05181; --a60: #e3628e; --a70: #ec97b3; --a90: #f9dce6;
+    }
+
+    /* ===== 라이트 (문서의 라이트 시맨틱 → 원시 hex) ===== */
     :root {
+      color-scheme: light;
+
       /* 면 */
       --bg: #ffffff;              /* background-white (gray-100) */
       --surface: #ffffff;         /* background-layer1 (gray-100) */
       --surface-muted: #f8f9fb;   /* background-layer2 (gray-95) */
-      --surface-sunken: #f2f3f6;  /* background-layer3 (gray-92) */
       --line: #f0f2f5;            /* line-normal (gray-91) */
       --line-strong: #e5e8ed;     /* line-strong (gray-88) */
 
@@ -28,27 +58,32 @@
       --text: #272a30;            /* text-normal (gray-25) */
       --text-muted: #606874;      /* text-neutral (gray-40) */
 
-      /* 초록: 화면 하나의 유채색 액션 */
-      --green: #06a96c;           /* green-normal (green-50): 진행 막대 같은 그래픽 */
-      --green-strong: #04764c;    /* green-strong (green-40): 주 버튼 채움·강조 글자 */
-      --green-weak: #cdeee2;      /* green-weak (green-90): 보조 버튼 바탕 */
-      --green-bg: #ecf8f4;        /* green-bg (green-95) */
+      /* 테마 색 역할 */
+      --accent: var(--a40);           /* 주 버튼 채움·포커스·체크 (흰 글자 5.6:1 이상) */
+      --accent-on: #ffffff;           /* 주 버튼 글자 */
+      --accent-graphic: var(--a50);   /* 진행 막대 같은 그래픽 (normal) */
+      --accent-weak: var(--a90);      /* 보조 버튼 바탕 (weak) */
+      --accent-weak-text: var(--a40); /* 보조 버튼 글자 (strong) */
 
       /* 카테고리: 같은 계열 weak 바탕 + strong 글자 (상태 알약 규칙) */
-      --work: #245296;            /* deep-blue-strong (40) */
-      --work-soft: #d6e3f7;       /* deep-blue-weak (90) */
-      --personal: #a0501a;        /* orange-strong (40) */
-      --personal-soft: #fae3d3;   /* orange-weak (90) */
-      --study: #4a3fa7;           /* violet-strong (40) */
-      --study-soft: #dfdcf6;      /* violet-weak (90) */
+      --work: #245296;            /* deep-blue-40 */
+      --work-soft: #d6e3f7;       /* deep-blue-90 */
+      --personal: #a0501a;        /* orange-40 */
+      --personal-soft: #fae3d3;   /* orange-90 */
+      --study: #4a3fa7;           /* violet-40 */
+      --study-soft: #dfdcf6;      /* violet-90 */
 
       /* 중요도 */
-      --high: #b22e3b;            /* red-strong (40) */
-      --high-soft: #fcebed;       /* red-weak (90) */
+      --high: #b22e3b;            /* red-40 */
+      --high-soft: #fcebed;       /* red-90 */
       --medium: #606874;          /* text-neutral */
       --medium-soft: #ebeef2;     /* gray-weak (90) */
       --low: #606874;
       --danger: #b22e3b;
+
+      /* 눌림·호버 덮개 */
+      --press: #000000;
+      --press-opacity: 0.04;
 
       /* 반경: 주 면 16, 보조 면 12, 상태 표시 알약 */
       --radius-main: 16px;        /* rounded-medium */
@@ -57,6 +92,70 @@
 
       --font: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
       --ease: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ===== 다크 (문서의 다크 시맨틱 짝) — 시스템 설정 / 직접 선택 두 곳에 같은 값 ===== */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #191b1f;              /* background-white dark (gray-20) */
+        --surface: #202227;         /* background-layer1 dark (gray-23) */
+        --surface-muted: #272a30;   /* background-layer2 dark (gray-25) */
+        --line: #2b3036;            /* line-normal dark (gray-27) */
+        --line-strong: #3e454d;     /* line-strong dark (gray-32) */
+        --text-strong: #f4f5f8;     /* text-strong dark (gray-93) */
+        --text: #dfe2e8;            /* text-normal dark (gray-84) */
+        --text-muted: #9fa5b0;      /* text-neutral dark (gray-60) */
+        --accent: var(--a70);
+        --accent-on: #191b1f;
+        --accent-graphic: var(--a60);
+        --accent-weak: var(--a30);
+        --accent-weak-text: var(--a70);
+        --work: #adc8ef;            /* deep-blue-80 (70 은 배지 위 4.08:1 이라 한 단 밝게) */
+        --work-soft: #1a3b6b;       /* deep-blue-30 */
+        --personal: #efaa7c;        /* orange-70 */
+        --personal-soft: #5b2e0f;   /* orange-30 */
+        --study: #aea7e8;           /* violet-70 */
+        --study-soft: #382f7d;      /* violet-30 */
+        --high: #e87580;            /* red-70 */
+        --high-soft: #59171e;       /* red-30 */
+        --medium: #9fa5b0;
+        --medium-soft: #33373f;     /* gray-weak dark (30) */
+        --low: #9fa5b0;
+        --danger: #e87580;
+        --press: #ffffff;
+        --press-opacity: 0.06;
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #191b1f;
+      --surface: #202227;
+      --surface-muted: #272a30;
+      --line: #2b3036;
+      --line-strong: #3e454d;
+      --text-strong: #f4f5f8;
+      --text: #dfe2e8;
+      --text-muted: #9fa5b0;
+      --accent: var(--a70);
+      --accent-on: #191b1f;
+      --accent-graphic: var(--a60);
+      --accent-weak: var(--a30);
+      --accent-weak-text: var(--a70);
+      --work: #adc8ef;
+      --work-soft: #1a3b6b;
+      --personal: #efaa7c;
+      --personal-soft: #5b2e0f;
+      --study: #aea7e8;
+      --study-soft: #382f7d;
+      --high: #e87580;
+      --high-soft: #59171e;
+      --medium: #9fa5b0;
+      --medium-soft: #33373f;
+      --low: #9fa5b0;
+      --danger: #e87580;
+      --press: #ffffff;
+      --press-opacity: 0.06;
     }
 
     /* 카테고리별 색을 --c / --c-soft 하나로 받아 쓴다 */
@@ -80,12 +179,13 @@
       word-break: keep-all;
       overflow-wrap: anywhere;
       -webkit-font-smoothing: antialiased;
+      transition: background-color var(--ease), color var(--ease);
     }
 
     button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
 
     :focus-visible {
-      outline: 2px solid var(--green-strong);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
@@ -98,14 +198,78 @@
       gap: 12px;
     }
 
+    /* ===== 머리: 제목 + 테마 설정 ===== */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
     h1 {
-      margin: 0 0 8px;
+      margin: 0;
       color: var(--text-strong);
       font-size: 24px;            /* head-24 */
       line-height: 32px;
       font-weight: 800;
       letter-spacing: 0;
     }
+
+    #theme-settings {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* 화면 모드: 세그먼트 (layer2 면 위 흰 칸) */
+    #mode-buttons {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--surface-muted);
+      border-radius: var(--radius-sub);
+    }
+    #mode-buttons button {
+      position: relative;
+      overflow: hidden;
+      min-height: 32px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #mode-buttons button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 0 0 1px var(--line-strong);
+    }
+
+    /* 테마 색: 원형 견본 */
+    #accent-buttons {
+      display: inline-flex;
+      gap: 6px;
+    }
+    #accent-buttons button {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 2px solid var(--bg);
+      border-radius: 50%;
+      background: var(--swatch);
+      cursor: pointer;
+      transition: box-shadow var(--ease);
+    }
+    #accent-buttons button[data-accent-option="green"]      { --swatch: #06a96c; }
+    #accent-buttons button[data-accent-option="light-blue"] { --swatch: #0989d9; }
+    #accent-buttons button[data-accent-option="indigo"]     { --swatch: #495ed6; }
+    #accent-buttons button[data-accent-option="pink"]       { --swatch: #e05181; }
+    #accent-buttons button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
 
     /* ===== 진행률: card-section (layer2 면, 그림자 없음) ===== */
     #progress {
@@ -134,8 +298,8 @@
       -webkit-appearance: none;
     }
     #progress-bar::-webkit-progress-bar { background: var(--medium-soft); border-radius: var(--radius-pill); }
-    #progress-bar::-webkit-progress-value { background: var(--green); border-radius: var(--radius-pill); transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-    #progress-bar::-moz-progress-bar { background: var(--green); border-radius: var(--radius-pill); }
+    #progress-bar::-webkit-progress-value { background: var(--accent-graphic); border-radius: var(--radius-pill); transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    #progress-bar::-moz-progress-bar { background: var(--accent-graphic); border-radius: var(--radius-pill); }
 
     #category-progress {
       display: flex;
@@ -188,10 +352,10 @@
     #todo-category, #todo-priority { flex: 0 0 auto; cursor: pointer; }
     #todo-input:focus, #todo-category:focus, #todo-priority:focus {
       outline: none;
-      border-color: var(--green-strong); /* focus:border-green-strong */
+      border-color: var(--accent); /* focus:border-green-strong */
     }
 
-    /* button-primary: 초록 채움 + 흰 글자, 16/24 700, 반경 16 */
+    /* button-primary: 테마 색 채움, 16/24 700, 반경 16 */
     #todo-form button {
       position: relative;
       overflow: hidden;
@@ -200,34 +364,37 @@
       padding: 0 20px;
       border: 0;
       border-radius: var(--radius-main);
-      background: var(--green-strong);
-      color: #ffffff;
+      background: var(--accent);
+      color: var(--accent-on);
       font-size: 16px;
       line-height: 24px;
       font-weight: 700;
       cursor: pointer;
     }
 
-    /* 눌림·호버 덮개: 검정 0 → 4%, 100ms (호버는 정밀 포인터에서만) */
+    /* 눌림·호버 덮개: 색을 바꾸지 않고 0 → --press-opacity, 100ms (호버는 정밀 포인터에서만) */
     #todo-form button::after,
     .todo-item button::after,
-    #filters button::after {
+    #filters button::after,
+    #mode-buttons button::after {
       content: "";
       position: absolute;
       inset: 0;
       border-radius: inherit;
-      background: #000;
+      background: var(--press);
       opacity: 0;
       transition: opacity 0.1s linear;
       pointer-events: none;
     }
     #todo-form button:active::after,
     .todo-item button:active::after,
-    #filters button:active::after { opacity: 0.04; }
+    #filters button:active::after,
+    #mode-buttons button:active::after { opacity: var(--press-opacity); }
     @media (pointer: fine) {
       #todo-form button:hover::after,
       .todo-item button:hover::after,
-      #filters button:hover::after { opacity: 0.04; }
+      #filters button:hover::after,
+      #mode-buttons button:hover::after { opacity: var(--press-opacity); }
     }
 
     /* ===== 필터: tab-segment (동일 폭, 700, 활성 아래 2px 막대) ===== */
@@ -271,7 +438,7 @@
       transition: none;
     }
 
-    /* ===== 할 일: card-outline (layer1 + 1px line-normal, 반경 16) ===== */
+    /* ===== 할 일: card-outline (layer1 + 1px 선, 반경 16) ===== */
     #todo-list {
       display: flex;
       flex-direction: column;
@@ -299,7 +466,7 @@
       width: 22px;
       height: 22px;
       margin: 0;
-      accent-color: var(--green-strong); /* data-[checked]:bg-green */
+      accent-color: var(--accent); /* data-[checked]:bg-green */
       cursor: pointer;
     }
 
@@ -343,7 +510,7 @@
       height: 40px;
       padding: 0 12px;
       background: var(--surface);
-      border: 1px solid var(--green-strong);
+      border: 1px solid var(--accent);
       border-radius: var(--radius-sub);
       outline: none;
       font-size: 16px;
@@ -365,8 +532,8 @@
       font-weight: 700;
       cursor: pointer;
     }
-    /* button-secondary: green-weak 바탕 + green-strong 글자 */
-    .todo-item .todo-save { background: var(--green-weak); color: var(--green-strong); }
+    /* button-secondary: weak 바탕 + strong 글자 */
+    .todo-item .todo-save { background: var(--accent-weak); color: var(--accent-weak-text); }
     .todo-item .todo-delete:hover { color: var(--danger); }
 
     /* 완료한 할 일: layer2 면으로 내린다 */
@@ -398,7 +565,8 @@
         padding: 20px 20px 32px;
         gap: 10px;
       }
-      h1 { margin-bottom: 4px; }
+      .app-header { margin-bottom: 4px; }
+      #theme-settings { width: 100%; justify-content: space-between; }
       #todo-input { flex-basis: 100%; }
       #todo-category, #todo-priority { flex: 1 1 0; min-width: 0; }
       #todo-form button { flex-basis: 100%; height: 56px; }
@@ -415,7 +583,24 @@
 </head>
 <body>
   <main id="app">
-    <h1>할 일 관리</h1>
+    <header class="app-header">
+      <h1>할 일 관리</h1>
+
+      <!-- 테마 설정 -->
+      <div id="theme-settings">
+        <div id="mode-buttons" role="group" aria-label="화면 모드">
+          <button type="button" data-mode="system">시스템</button>
+          <button type="button" data-mode="light">라이트</button>
+          <button type="button" data-mode="dark">다크</button>
+        </div>
+        <div id="accent-buttons" role="group" aria-label="테마 색">
+          <button type="button" data-accent-option="green" aria-label="초록" title="초록"></button>
+          <button type="button" data-accent-option="light-blue" aria-label="하늘" title="하늘"></button>
+          <button type="button" data-accent-option="indigo" aria-label="남색" title="남색"></button>
+          <button type="button" data-accent-option="pink" aria-label="분홍" title="분홍"></button>
+        </div>
+      </div>
+    </header>
 
     <!-- 진행률 -->
     <section id="progress" aria-label="진행률">
@@ -481,6 +666,12 @@
     let filter = 'all';
     let editingId = null; // 수정 중인 할 일 id (저장하지 않음)
 
+    // 테마는 할 일과 따로 저장하고 따로 적용한다 (render()와 무관)
+    const THEME_KEY = 'todoTheme';
+    const MODES = ['system', 'light', 'dark'];
+    const ACCENTS = ['green', 'light-blue', 'indigo', 'pink']; // <head> 스크립트·CSS [data-accent] 와 같은 목록
+    let theme = { mode: 'system', accent: 'green' };
+
     // ===== DOM =====
     const $form = document.getElementById('todo-form');
     const $input = document.getElementById('todo-input');
@@ -492,6 +683,7 @@
     const $progressText = document.getElementById('progress-text');
     const $progressBar = document.getElementById('progress-bar');
     const $categoryProgress = document.getElementById('category-progress');
+    const $themeSettings = document.getElementById('theme-settings');
 
     // ===== 저장 / 불러오기 =====
     function save() {
@@ -533,6 +725,49 @@
       } catch (e) {
         filter = 'all';
       }
+    }
+
+    // ===== 테마 (모드·테마 색) =====
+    function loadTheme() {
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem(THEME_KEY)) || {};
+      } catch (e) {
+        saved = {};
+      }
+      theme = {
+        mode: MODES.includes(saved.mode) ? saved.mode : 'system',
+        accent: ACCENTS.includes(saved.accent) ? saved.accent : 'green',
+      };
+    }
+
+    function saveTheme() {
+      try {
+        localStorage.setItem(THEME_KEY, JSON.stringify(theme));
+      } catch (e) {
+        console.warn('테마 저장 실패:', e);
+      }
+    }
+
+    // 시스템이면 data-theme 를 지워 CSS 의 prefers-color-scheme 에 맡긴다
+    function applyTheme() {
+      const root = document.documentElement;
+      if (theme.mode === 'system') delete root.dataset.theme;
+      else root.dataset.theme = theme.mode;
+      root.dataset.accent = theme.accent;
+
+      for (const btn of $themeSettings.querySelectorAll('[data-mode]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.mode === theme.mode));
+      }
+      for (const btn of $themeSettings.querySelectorAll('[data-accent-option]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.accentOption === theme.accent));
+      }
+    }
+
+    function setTheme(patch) {
+      theme = { ...theme, ...patch };
+      saveTheme();
+      applyTheme();
     }
 
     // ===== 상태 바꾸기 (바꾼 뒤 항상 save → render) =====
@@ -769,7 +1004,16 @@
       commitEdit(e.target.closest('.todo-item').dataset.id, e.target.value);
     });
 
+    $themeSettings.addEventListener('click', (e) => {
+      const modeBtn = e.target.closest('[data-mode]');
+      if (modeBtn && MODES.includes(modeBtn.dataset.mode)) setTheme({ mode: modeBtn.dataset.mode });
+      const accentBtn = e.target.closest('[data-accent-option]');
+      if (accentBtn && ACCENTS.includes(accentBtn.dataset.accentOption)) setTheme({ accent: accentBtn.dataset.accentOption });
+    });
+
     // ===== 시작 =====
+    loadTheme();
+    applyTheme();
     load();
     if (filter !== 'all') $category.value = filter;
     render();
