@@ -28,7 +28,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 스타일 구조 (`<style>`)
 
-- 디자인 기준은 `kbstar.md`(사용자 다운로드 폴더의 디자인 문서)의 **앱 갈래**입니다: 연회색 바탕 + 둥근 흰 카드, 그림자 없이 면 대비, 노랑 채움 버튼. 그 문서의 웹(`web-`)·모바일 웹(`mweb-`) 값은 섞지 않고, 로고·`KBText` 서체·상품 이름은 쓰지 않습니다. 노랑(`--yellow`)은 흰 바탕 대비 1.44:1이라 글자·선 색으로 쓰지 말고 채움에만 쓰며, 그 위 글자는 `--text`입니다.
+- 디자인 기준은 `banksalad.md`(사용자 다운로드 폴더의 디자인 문서)의 **서비스 화면**입니다: 흰 바탕 + 쿨 그레이 글자 사다리, 유채색 액션은 초록 하나, 그림자 없이 연회색 면(`--surface-muted`)과 1px 선, 반경 16(주 면)·12(보조 면)·알약(상태). 홈 마케팅 셸의 옛 변수·리터럴, 로고·문구·화면 흐름은 가져오지 않습니다. 서체 스택은 Pretendard가 앞이지만 외부 웹폰트는 불러오지 않습니다(오프라인 규칙).
+- 문서 값 중 대비 미달인 둘은 바꿔 씁니다: 주 버튼은 `--green-strong` 채움(흰 글자 5.67:1, 문서의 green-normal은 3.04:1), 보조 글자는 `--text-muted`(text-neutral, 5.63:1; text-alternative는 2.48:1이라 쓰지 않음). `--green`(green-normal)은 진행 막대 같은 그래픽에만 씁니다.
+- 초록은 액션 전용이라 카테고리 색으로 쓰지 않습니다(업무 deep-blue, 개인 orange, 공부 violet의 strong/weak 단).
+- 버튼의 호버·눌림은 색을 바꾸지 않고 `::after` 검정 4% 덮개로 처리합니다. 활성 필터 탭은 같은 `::after`를 아래 2px 막대로 씁니다.
 - 색·간격·글꼴은 `:root` CSS 변수에 있습니다.
 - 카테고리 색은 `[data-category]` / `[data-filter]` 속성 선택자가 `--c`(진한 색)와 `--c-soft`(연한 배경)로 넘겨 주고, 배지·왼쪽 띠·체크박스·필터 칩의 색 점이 이 두 변수만 씁니다. 카테고리 색을 바꿀 때는 `:root`의 `--work`, `--personal`, `--study` 계열만 고치면 됩니다.
 - 중요도 색은 `.todo-priority[data-priority]`와 `--high` / `--medium` / `--low` 변수로 정합니다.
