@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>할 일 관리</title>
+  <style>
+    /* 3단계(디자인)에서 채운다 */
+  </style>
+</head>
+<body>
+  <main id="app">
+    <h1>할 일 관리</h1>
+
+    <!-- 진행률 -->
+    <section id="progress" aria-label="진행률">
+      <p id="progress-text">0/0 완료 (0%)</p>
+      <progress id="progress-bar" max="100" value="0"></progress>
+      <ul id="category-progress">
+        <li data-category="work">업무 <span>0/0</span></li>
+        <li data-category="personal">개인 <span>0/0</span></li>
+        <li data-category="study">공부 <span>0/0</span></li>
+      </ul>
+    </section>
+
+    <!-- 입력 -->
+    <form id="todo-form" autocomplete="off">
+      <input id="todo-input" type="text" placeholder="할 일을 입력하세요" aria-label="할 일">
+      <select id="todo-category" aria-label="카테고리">
+        <option value="work">업무</option>
+        <option value="personal">개인</option>
+        <option value="study">공부</option>
+      </select>
+      <button type="submit">추가</button>
+    </form>
+
+    <!-- 필터 -->
+    <nav id="filters" aria-label="카테고리 필터">
+      <button type="button" data-filter="all">전체</button>
+      <button type="button" data-filter="work">업무</button>
+      <button type="button" data-filter="personal">개인</button>
+      <button type="button" data-filter="study">공부</button>
+    </nav>
+
+    <!-- 목록 -->
+    <ul id="todo-list"></ul>
+    <p id="empty-message" hidden>할 일이 없습니다</p>
+  </main>
+
+  <script>
+    // ===== 상수 =====
+    const STORAGE_KEY = 'todos';
+    const FILTER_KEY = 'todoFilter';
+    const CATEGORIES = {
+      work: '업무',
+      personal: '개인',
+      study: '공부',
+    };
+    const FILTERS = ['all', ...Object.keys(CATEGORIES)];
+
+    // ===== 상태 (기준 데이터) =====
+    let todos = [];
+    let filter = 'all';
+
+    // ===== DOM =====
+    const $list = document.getElementById('todo-list');
+    const $empty = document.getElementById('empty-message');
+
+    // ===== 저장 / 불러오기 =====
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+        localStorage.setItem(FILTER_KEY, filter);
+      } catch (e) {
+        console.warn('저장 실패:', e);
+      }
+    }
+
+    function isValidTodo(t) {
+      return t && typeof t === 'object'
+        && typeof t.id === 'string'
+        && typeof t.text === 'string'
+        && t.category in CATEGORIES
+        && typeof t.done === 'boolean';
+    }
+
+    function load() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        todos = Array.isArray(parsed) ? parsed.filter(isValidTodo) : [];
+      } catch (e) {
+        todos = []; // 데이터가 깨져 있으면 빈 목록으로 시작
+      }
+      try {
+        const saved = localStorage.getItem(FILTER_KEY);
+        filter = FILTERS.includes(saved) ? saved : 'all';
+      } catch (e) {
+        filter = 'all';
+      }
+    }
+
+    // ===== 그리기 =====
+    function render() {
+      const visible = filter === 'all'
+        ? todos
+        : todos.filter(t => t.category === filter);
+
+      $list.replaceChildren();
+      for (const todo of visible) {
+        const li = document.createElement('li');
+        li.dataset.id = todo.id;
+        li.textContent = `[${CATEGORIES[todo.category]}] ${todo.text}`;
+        $list.appendChild(li);
+      }
+      $empty.hidden = visible.length > 0;
+      // 진행률, 필터 버튼 표시, 체크·삭제·수정은 2단계(기능)에서 채운다
+    }
+
+    // ===== 시작 =====
+    load();
+    render();
+  </script>
+</body>
+</html>
