@@ -5,19 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>할 일 관리</title>
   <style>
+    /*
+     * 디자인 기준: kbstar.md 의 "앱" 갈래 (연회색 바탕 위 둥근 흰 카드, 그림자 대신 면 대비).
+     * 웹(web-)·모바일 웹(mweb-) 갈래 값은 섞지 않는다. 로고·서체 파일·상품 이름은 쓰지 않는다.
+     * 노랑은 흰 바탕 대비가 1.44:1 이라 글자·선 색으로 쓰지 않고 채움에만 쓴다 (위 글자는 --text).
+     */
+
     /* ===== 디자인 토큰 ===== */
     :root {
-      --bg: #f3f4f7;
-      --surface: #ffffff;
-      --surface-muted: #f7f8fa;
-      --border: #e3e5ea;
-      --text: #1d2129;
-      --text-muted: #6b7280;
-      --accent: #1d2129;
-      --danger: #d64545;
+      /* 앱 갈래 (스크린샷 판독값을 화면용 hex 로 옮김) */
+      --bg: #f1f3f5;             /* app-list-bg: 화면 바탕 */
+      --surface: #ffffff;        /* app-card: 카드 면 */
+      --surface-muted: #f7f7f8;  /* app 비선택 칩 바탕 */
+      --yellow: #ffd337;         /* app-transfer-button: 주요 버튼·선택 칩 채움 */
+      --yellow-pale: #fff4ce;    /* app-pale-button: 보조 강조 버튼 */
+      --yellow-soft: #fff8ec;    /* app-chip-selected: 옅은 노랑 면 */
+      --text: #1e2024;           /* 앱 가장 짙은 글자 (흰 바탕 16.3:1) */
+      --text-muted: #676c74;     /* 앱 라벨 글자 (흰 바탕 5.3:1, 바탕 4.8:1) */
+      --line: #e3e6ea;           /* 입력 테두리·빈 상태 점선 */
+      --danger: #c62828;
 
-      /* 카테고리 색: 진한 색(글자·선) / 연한 색(배경) */
-      /* 흰 글자·연한 배경 위 글자 모두 WCAG AA(4.5:1) 이상 */
+      /* 카테고리 색: 진한 색(글자·선) / 연한 색(배경), 모두 4.5:1 이상 */
       --work: #2563eb;
       --work-soft: #e8f0fe;
       --personal: #15803d;
@@ -30,20 +38,20 @@
       --high-soft: #fde8e8;
       --medium: #374151;
       --medium-soft: #eef0f3;
-      --low: #6b7280;
+      --low: #676c74;
 
-      --radius-lg: 18px;
-      --radius: 12px;
-      --radius-sm: 8px;
-      --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.08);
+      --radius-card: 20px;       /* 앱 카드 ≈ 18~20px */
+      --radius-item: 16px;
+      --radius-control: 12px;
       --font: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --ease: 0.2s ease;
     }
 
     /* 카테고리별 색을 --c / --c-soft 하나로 받아 쓴다 */
     [data-category="work"], [data-filter="work"]         { --c: var(--work);     --c-soft: var(--work-soft); }
     [data-category="personal"], [data-filter="personal"] { --c: var(--personal); --c-soft: var(--personal-soft); }
     [data-category="study"], [data-filter="study"]       { --c: var(--study);    --c-soft: var(--study-soft); }
-    [data-filter="all"]                                  { --c: var(--accent);   --c-soft: var(--surface-muted); }
+    [data-filter="all"]                                  { --c: var(--text);     --c-soft: var(--surface-muted); }
 
     *, *::before, *::after { box-sizing: border-box; }
 
@@ -60,61 +68,60 @@
     button, input, select { font: inherit; color: inherit; }
 
     :focus-visible {
-      outline: 2px solid var(--work);
+      outline: 2px solid var(--text);
       outline-offset: 2px;
     }
 
-    /* ===== 앱 카드 ===== */
+    /* ===== 앱 틀: 바탕 위에 흰 카드를 쌓는다 ===== */
     #app {
       width: min(560px, 100% - 32px);
-      margin: 48px auto;
-      padding: 28px;
-      background: var(--surface);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow);
+      margin: 40px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     h1 {
-      margin: 0 0 20px;
+      margin: 0 4px 8px;
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
 
-    /* ===== 진행률 ===== */
+    /* ===== 진행률 카드 ===== */
     #progress {
-      padding: 16px;
-      margin-bottom: 20px;
-      background: var(--surface-muted);
-      border-radius: var(--radius);
+      padding: 20px;
+      background: var(--surface);
+      border-radius: var(--radius-card);
     }
 
     #progress-text {
-      margin: 0 0 8px;
-      font-weight: 600;
+      margin: 0 0 10px;
+      font-size: 17px;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
 
     #progress-bar {
       display: block;
       width: 100%;
-      height: 8px;
+      height: 10px;
       border: 0;
       border-radius: 999px;
-      background: var(--border);
+      background: var(--bg);
       overflow: hidden;
       appearance: none;
       -webkit-appearance: none;
     }
-    #progress-bar::-webkit-progress-bar { background: var(--border); border-radius: 999px; }
-    #progress-bar::-webkit-progress-value { background: var(--accent); border-radius: 999px; transition: width 0.3s ease; }
-    #progress-bar::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
+    #progress-bar::-webkit-progress-bar { background: var(--bg); border-radius: 999px; }
+    #progress-bar::-webkit-progress-value { background: var(--yellow); border-radius: 999px; transition: width 0.3s ease; }
+    #progress-bar::-moz-progress-bar { background: var(--yellow); border-radius: 999px; }
 
     #category-progress {
       display: flex;
       flex-wrap: wrap;
       gap: 6px 16px;
-      margin: 12px 0 0;
+      margin: 14px 0 0;
       padding: 0;
       list-style: none;
       font-size: 13px;
@@ -134,73 +141,91 @@
     }
     #category-progress span {
       color: var(--text);
-      font-weight: 600;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
 
-    /* ===== 입력 ===== */
+    /* ===== 입력 카드 ===== */
     #todo-form {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 16px;
+      padding: 12px;
+      background: var(--surface);
+      border-radius: var(--radius-card);
     }
 
     #todo-input,
     #todo-category,
     #todo-priority {
-      height: 44px;
-      padding: 0 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
+      height: 48px;
+      padding: 0 14px;
+      background: var(--surface-muted);
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      transition: border-color var(--ease), background var(--ease);
     }
     #todo-input { flex: 1 1 200px; min-width: 0; }
     #todo-input::placeholder { color: var(--text-muted); }
     #todo-category, #todo-priority { flex: 0 0 auto; cursor: pointer; }
-    #todo-input:focus, #todo-category:focus, #todo-priority:focus { border-color: var(--work); outline: none; box-shadow: 0 0 0 3px var(--work-soft); }
+    #todo-input:focus, #todo-category:focus, #todo-priority:focus {
+      outline: none;
+      background: var(--surface);
+      border-color: var(--text);
+      box-shadow: 0 0 0 3px var(--yellow);
+    }
 
     #todo-form button {
       flex: 0 0 auto;
-      height: 44px;
-      padding: 0 20px;
+      height: 48px;
+      padding: 0 22px;
       border: 0;
-      border-radius: var(--radius-sm);
-      background: var(--accent);
-      color: #fff;
-      font-weight: 600;
+      border-radius: var(--radius-control);
+      background: var(--yellow);
+      color: var(--text);
+      font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.1s ease;
+      transition: filter var(--ease), transform 0.1s ease;
     }
-    #todo-form button:hover { opacity: 0.88; }
+    #todo-form button:hover { filter: brightness(0.96); }
     #todo-form button:active { transform: scale(0.97); }
 
-    /* ===== 필터 ===== */
+    /* ===== 필터 칩 ===== */
     #filters {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 16px;
+      gap: 8px;
+      padding: 4px 0;
     }
     #filters button {
-      min-height: 36px;
-      padding: 0 14px;
-      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 0 16px;
+      border: 0;
       border-radius: 999px;
       background: var(--surface);
       color: var(--text-muted);
       cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      transition: background var(--ease), color var(--ease);
     }
-    #filters button:hover { border-color: var(--c); color: var(--c); }
-    #filters button[aria-pressed="true"] {
+    /* 카테고리 칩에는 카테고리 색 점을 붙인다 */
+    #filters button:not([data-filter="all"])::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
       background: var(--c);
-      border-color: var(--c);
-      color: #fff;
-      font-weight: 600;
+    }
+    #filters button:hover { color: var(--text); }
+    #filters button[aria-pressed="true"] {
+      background: var(--yellow);
+      color: var(--text);
+      font-weight: 700;
     }
 
-    /* ===== 할 일 목록 ===== */
+    /* ===== 할 일 카드 ===== */
     #todo-list {
       display: flex;
       flex-direction: column;
@@ -214,15 +239,13 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      min-height: 52px;
-      padding: 8px 8px 8px 12px;
+      min-height: 60px;
+      padding: 10px 10px 10px 14px;
       background: var(--surface);
-      border: 1px solid var(--border);
       border-left: 4px solid var(--c);
-      border-radius: var(--radius);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      border-radius: var(--radius-item);
+      transition: background var(--ease);
     }
-    .todo-item:hover { box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06); }
 
     .todo-check {
       flex: 0 0 auto;
@@ -240,7 +263,7 @@
       background: var(--c-soft);
       color: var(--c);
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .todo-item .todo-priority {
@@ -249,7 +272,7 @@
       padding: 0 8px;
       border-radius: 999px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
     }
     .todo-item .todo-priority[data-priority="high"] {
       background: var(--high-soft);
@@ -261,7 +284,7 @@
     }
     .todo-item .todo-priority[data-priority="low"] {
       background: transparent;
-      border-color: var(--border);
+      border-color: var(--line);
       color: var(--low);
     }
     .todo-item .todo-priority:hover { filter: brightness(0.95); }
@@ -277,32 +300,33 @@
     .todo-edit {
       flex: 1 1 auto;
       min-width: 0;
-      height: 34px;
-      padding: 0 8px;
-      border: 1px solid var(--c);
-      border-radius: var(--radius-sm);
-      box-shadow: 0 0 0 3px var(--c-soft);
+      height: 38px;
+      padding: 0 10px;
+      background: var(--surface);
+      border: 1px solid var(--text);
+      border-radius: var(--radius-control);
+      box-shadow: 0 0 0 3px var(--yellow);
       outline: none;
     }
 
     .todo-item button {
       flex: 0 0 auto;
-      min-height: 32px;
+      min-height: 34px;
       padding: 0 10px;
       border: 1px solid transparent;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-control);
       background: transparent;
       color: var(--text-muted);
       font-size: 13px;
       cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
+      transition: background var(--ease), color var(--ease);
     }
     .todo-item button:hover { background: var(--surface-muted); color: var(--text); }
-    .todo-item .todo-save { background: var(--c); color: #fff; font-weight: 600; }
-    .todo-item .todo-save:hover { background: var(--c); color: #fff; opacity: 0.88; }
+    .todo-item .todo-save { background: var(--yellow-pale); color: var(--text); font-weight: 700; }
+    .todo-item .todo-save:hover { background: var(--yellow-pale); color: var(--text); filter: brightness(0.97); }
     .todo-item .todo-delete:hover { background: #fdecec; color: var(--danger); }
 
-    /* 완료한 할 일 */
+    /* 완료한 할 일: 면을 바탕색 쪽으로 낮춘다 */
     .todo-item.done { background: var(--surface-muted); }
     .todo-item.done .todo-text {
       color: var(--text-muted);
@@ -313,9 +337,9 @@
     /* 빈 상태 */
     #empty-message {
       margin: 0;
-      padding: 32px 16px;
-      border: 1px dashed var(--border);
-      border-radius: var(--radius);
+      padding: 36px 16px;
+      background: var(--surface);
+      border-radius: var(--radius-item);
       color: var(--text-muted);
       text-align: center;
     }
@@ -325,15 +349,15 @@
       #app {
         width: 100%;
         margin: 0;
-        min-height: 100vh;
-        padding: 20px 16px;
-        border-radius: 0;
-        box-shadow: none;
+        padding: 20px 16px 32px;
+        gap: 10px;
       }
-      h1 { font-size: 21px; margin-bottom: 16px; }
+      h1 { font-size: 21px; margin-bottom: 6px; }
+      #progress { padding: 16px; }
       #todo-input { flex-basis: 100%; }
       #todo-category, #todo-priority { flex: 1 1 0; min-width: 0; }
-      .todo-item { gap: 8px; padding-left: 10px; }
+      #todo-form button { flex-basis: 100%; }
+      .todo-item { gap: 8px; padding-left: 12px; }
       .todo-badge { display: none; } /* 왼쪽 색 띠로 카테고리를 구분한다 */
       .todo-item button { padding: 0 8px; }
     }

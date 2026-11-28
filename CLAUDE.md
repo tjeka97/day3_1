@@ -28,8 +28,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 스타일 구조 (`<style>`)
 
+- 디자인 기준은 `kbstar.md`(사용자 다운로드 폴더의 디자인 문서)의 **앱 갈래**입니다: 연회색 바탕 + 둥근 흰 카드, 그림자 없이 면 대비, 노랑 채움 버튼. 그 문서의 웹(`web-`)·모바일 웹(`mweb-`) 값은 섞지 않고, 로고·`KBText` 서체·상품 이름은 쓰지 않습니다. 노랑(`--yellow`)은 흰 바탕 대비 1.44:1이라 글자·선 색으로 쓰지 말고 채움에만 쓰며, 그 위 글자는 `--text`입니다.
 - 색·간격·글꼴은 `:root` CSS 변수에 있습니다.
-- 카테고리 색은 `[data-category]` / `[data-filter]` 속성 선택자가 `--c`(진한 색)와 `--c-soft`(연한 배경)로 넘겨 주고, 배지·왼쪽 띠·체크박스·필터·[저장] 버튼이 이 두 변수만 씁니다. 카테고리 색을 바꿀 때는 `:root`의 `--work`, `--personal`, `--study` 계열만 고치면 됩니다.
+- 카테고리 색은 `[data-category]` / `[data-filter]` 속성 선택자가 `--c`(진한 색)와 `--c-soft`(연한 배경)로 넘겨 주고, 배지·왼쪽 띠·체크박스·필터 칩의 색 점이 이 두 변수만 씁니다. 카테고리 색을 바꿀 때는 `:root`의 `--work`, `--personal`, `--study` 계열만 고치면 됩니다.
 - 중요도 색은 `.todo-priority[data-priority]`와 `--high` / `--medium` / `--low` 변수로 정합니다.
 - 휴대폰 폭 규칙은 `@media (max-width: 480px)` 한 곳에 모여 있습니다.
 
